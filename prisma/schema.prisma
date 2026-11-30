@@ -1,0 +1,368 @@
+// Wardwell — marketplace schema
+// See CLAUDE.md for the trust-and-safety data model rationale.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum UserRole {
+  FAMILY
+  CAREGIVER
+  ADMIN
+}
+
+enum CareType {
+  CHILDCARE
+  ELDERCARE
+  FAMILY_CARE
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+}
+
+// Cached/derived summary of a caregiver's overall trust tier, shown on cards
+// and profiles. Recomputed whenever a component check changes status.
+enum VerificationTier {
+  UNVERIFIED
+  IDENTITY_VERIFIED
+  BACKGROUND_CHECKED
+  FULLY_VERIFIED
+}
+
+enum ReferenceStatus {
+  PENDING
+  SENT
+  RESPONDED
+  DECLINED
+}
+
+enum PostingStatus {
+  OPEN
+  BOOKED
+  CLOSED
+  CANCELLED
+}
+
+enum BookingStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+  FAILED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum IncidentCategory {
+  SAFETY_CONCERN
+  POLICY_VIOLATION
+  FRAUD
+  PAYMENT_DISPUTE
+  OTHER
+}
+
+enum IncidentStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  ESCALATED
+}
+
+// ---------- Identity ----------
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  familyProfile    FamilyProfile?
+  caregiverProfile CaregiverProfile?
+
+  messagesSent    Message[]      @relation("MessageSender")
+  reviewsWritten  Review[]       @relation("ReviewAuthor")
+  incidentsFiled  Incident[]     @relation("IncidentReporter")
+  incidentsResolved Incident[]   @relation("IncidentResolver")
+  adminActions    AdminAction[]  @relation("AdminActor")
+
+  @@index([role])
+}
+
+model FamilyProfile {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  bio         String?
+  city        String?
+  state       String?
+  zip         String?
+
+  postings      Posting[]
+  bookings      Booking[]
+  conversations Conversation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CaregiverProfile {
+  id              String     @id @default(cuid())
+  userId          String     @unique
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName     String
+  bio             String?
+  experienceYears Int?
+  certifications  String[]
+  careTypes       CareType[]
+  hourlyRateCents Int?
+  city            String?
+  state           String?
+  zip             String?
+
+  // Stripe Connect payout account (Phase 3)
+  stripeAccountId         String?
+  stripeOnboardingComplete Boolean @default(false)
+
+  verification  Verification?
+  availability  AvailabilitySlot[]
+  postingViews  Booking[]
+  conversations Conversation[]
+  reviewsReceived Review[]        @relation("ReviewTarget")
+  incidentsAbout  Incident[]      @relation("IncidentSubject")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([state, city])
+}
+
+model AvailabilitySlot {
+  id                 String           @id @default(cuid())
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile @relation(fields: [caregiverProfileId], references: [id], onDelete: Cascade)
+  dayOfWeek          Int // 0 (Sun) - 6 (Sat)
+  startMinute        Int // minutes since midnight, local time
+  endMinute          Int
+
+  @@index([caregiverProfileId])
+}
+
+// ---------- Trust & Safety ----------
+
+// One row per caregiver. Component statuses roll up into `tier`, which is
+// what gets rendered as the badge — never show a raw provider status to users.
+model Verification {
+  id                 String @id @default(cuid())
+  caregiverProfileId String @unique
+  caregiverProfile   CaregiverProfile @relation(fields: [caregiverProfileId], references: [id], onDelete: Cascade)
+
+  identityStatus     VerificationStatus @default(NOT_STARTED)
+  identityProvider   String? // e.g. "stripe_identity", "persona"
+  identityCheckId    String? // external session/verification id
+  identityVerifiedAt DateTime?
+
+  backgroundCheckStatus   VerificationStatus @default(NOT_STARTED)
+  backgroundCheckProvider String? // "checkr"
+  backgroundCheckId       String? // Checkr candidate/report id
+  continuousMonitoringEnabled Boolean   @default(false)
+  continuousMonitoringSince   DateTime?
+
+  referencesStatus VerificationStatus @default(NOT_STARTED)
+
+  tier      VerificationTier @default(UNVERIFIED)
+  updatedAt DateTime         @updatedAt
+  createdAt DateTime         @default(now())
+
+  references References[]
+}
+
+// Deliberately named `References` (plural model for a reference-check
+// workflow entry) to avoid colliding with the `reference` keyword casing.
+model References {
+  id             String          @id @default(cuid())
+  verificationId String
+  verification   Verification    @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  name           String
+  relationship   String
+  email          String?
+  phone          String?
+  status         ReferenceStatus @default(PENDING)
+  questions      Json // structured questions sent to the reference
+  responses      Json? // structured raw responses
+  summary        String? // plain-language summary shown on the profile
+  sentAt         DateTime?
+  respondedAt    DateTime?
+  createdAt      DateTime        @default(now())
+
+  @@index([verificationId])
+}
+
+model Incident {
+  id          String           @id @default(cuid())
+  reporterId  String
+  reporter    User             @relation("IncidentReporter", fields: [reporterId], references: [id])
+  bookingId   String?
+  booking     Booking?         @relation(fields: [bookingId], references: [id])
+  // Who the report is about, when known — derived from the booking's
+  // caregiver at filing time (nullable: a report doesn't always name one).
+  subjectCaregiverProfileId String?
+  subjectCaregiverProfile   CaregiverProfile? @relation("IncidentSubject", fields: [subjectCaregiverProfileId], references: [id])
+  category    IncidentCategory
+  description String
+  status      IncidentStatus   @default(OPEN)
+
+  resolvedById    String?
+  resolver        User?    @relation("IncidentResolver", fields: [resolvedById], references: [id])
+  resolutionNotes String?
+  resolvedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([subjectCaregiverProfileId])
+}
+
+model AdminAction {
+  id         String   @id @default(cuid())
+  adminId    String
+  admin      User     @relation("AdminActor", fields: [adminId], references: [id])
+  targetType String // e.g. "CaregiverProfile", "Verification", "Incident"
+  targetId   String
+  action     String // e.g. "manual_verification_override", "flag_account"
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+}
+
+// ---------- Marketplace ----------
+
+model Posting {
+  id              String        @id @default(cuid())
+  familyProfileId String
+  familyProfile   FamilyProfile @relation(fields: [familyProfileId], references: [id], onDelete: Cascade)
+  careType        CareType
+  title           String
+  description     String
+  requirements    String[]
+  city            String?
+  state           String?
+  zip             String?
+  scheduleNotes   String?
+  status          PostingStatus @default(OPEN)
+
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, careType])
+}
+
+model Booking {
+  id                 String           @id @default(cuid())
+  postingId          String
+  posting            Posting          @relation(fields: [postingId], references: [id])
+  familyProfileId    String
+  familyProfile      FamilyProfile    @relation(fields: [familyProfileId], references: [id])
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile @relation(fields: [caregiverProfileId], references: [id])
+  status             BookingStatus    @default(REQUESTED)
+  startTime          DateTime
+  endTime            DateTime
+  rateCents          Int
+
+  payment  Payment?
+  review   Review?
+  incidents Incident[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyProfileId])
+  @@index([caregiverProfileId])
+}
+
+model Conversation {
+  id                 String            @id @default(cuid())
+  familyProfileId    String
+  familyProfile      FamilyProfile     @relation(fields: [familyProfileId], references: [id])
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile  @relation(fields: [caregiverProfileId], references: [id])
+
+  messages  Message[]
+  createdAt DateTime  @default(now())
+
+  @@unique([familyProfileId, caregiverProfileId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id])
+  body           String
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+
+  @@index([conversationId])
+}
+
+model Review {
+  id                 String           @id @default(cuid())
+  bookingId          String           @unique
+  booking            Booking          @relation(fields: [bookingId], references: [id])
+  authorId           String
+  author             User             @relation("ReviewAuthor", fields: [authorId], references: [id])
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile @relation("ReviewTarget", fields: [caregiverProfileId], references: [id])
+  rating             Int
+  body               String?
+  createdAt          DateTime         @default(now())
+
+  @@index([caregiverProfileId])
+}
+
+// ---------- Payments ----------
+
+model Payment {
+  id                    String        @id @default(cuid())
+  bookingId             String        @unique
+  booking               Booking       @relation(fields: [bookingId], references: [id])
+  stripePaymentIntentId String?
+  stripeTransferId      String?
+  amountCents           Int
+  platformFeeCents      Int
+  status                PaymentStatus @default(PENDING)
+  payoutStatus          PayoutStatus?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
