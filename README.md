@@ -4,7 +4,7 @@
 
 **Live demo: [halden-iota-rust.vercel.app](https://halden-iota-rust.vercel.app)** — click *Explore as a family* or *Explore as a caregiver* to look around without signing up.
 
-![Halden home page](./docs/screenshots/home.png)
+![Halden home page](./docs/screenshots/home-page.png)
 
 Halden is a two-sided marketplace that connects families with caregivers for childcare, eldercare, and family care. Trust is built into the product as an ongoing, plain-language layer, not a badge you earn once.
 
