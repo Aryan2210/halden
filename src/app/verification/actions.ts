@@ -93,12 +93,21 @@ export async function startPayoutOnboarding() {
 
   let accountId = caregiverProfile.stripeAccountId;
   if (!accountId) {
-    const account = await s.accounts.create({
-      type: "express",
-      country: "US",
-      email: user.email,
-      business_type: "individual",
-      capabilities: { transfers: { requested: true } },
+    // Accounts v2: caregivers are "recipients" that receive transfers from
+    // destination charges. The platform collects fees and covers losses.
+    const account = await s.v2.core.accounts.create({
+      contact_email: user.email,
+      display_name: caregiverProfile.displayName,
+      identity: { country: "US", entity_type: "individual" },
+      dashboard: "express",
+      defaults: {
+        responsibilities: { fees_collector: "application", losses_collector: "application" },
+      },
+      configuration: {
+        recipient: {
+          capabilities: { stripe_balance: { stripe_transfers: { requested: true } } },
+        },
+      },
       metadata: { caregiverProfileId: caregiverProfile.id },
     });
     accountId = account.id;
@@ -108,11 +117,15 @@ export async function startPayoutOnboarding() {
     });
   }
 
-  const link = await s.accountLinks.create({
+  const link = await s.v2.core.accountLinks.create({
     account: accountId,
-    type: "account_onboarding",
-    refresh_url: appUrl("/verification?from=payouts&retry=1"),
-    return_url: appUrl("/verification?from=payouts"),
+    use_case: {
+      type: "account_onboarding",
+      account_onboarding: {
+        refresh_url: appUrl("/verification?from=payouts&retry=1"),
+        return_url: appUrl("/verification?from=payouts"),
+      },
+    },
   });
   redirect(link.url);
 }

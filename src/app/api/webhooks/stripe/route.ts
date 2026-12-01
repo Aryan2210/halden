@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         break;
 
       case "account.updated":
-        await syncConnectAccount(event.data.object);
+        await syncConnectAccount(event.data.object.id);
         break;
 
       case "payment_intent.canceled": {

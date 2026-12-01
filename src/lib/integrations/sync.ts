@@ -56,12 +56,27 @@ export async function syncIdentitySession(session: Stripe.Identity.VerificationS
 
 /* ---------- Stripe Connect ---------- */
 
-export async function syncConnectAccount(account: Stripe.Account) {
+/**
+ * Pull the connected account (Accounts v2) and mirror its state locally.
+ * Onboarding is "complete" once nothing is currently due from the caregiver;
+ * payouts are enabled once the stripe_transfers capability is active.
+ */
+export async function syncConnectAccount(accountId: string) {
+  const account = await stripe().v2.core.accounts.retrieve(accountId, {
+    include: ["configuration.recipient", "requirements"],
+  });
+  const transfers =
+    account.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status;
+  const dueFromUser = (account.requirements?.entries ?? []).some(
+    (e) =>
+      e.awaiting_action_from === "user" &&
+      (e.minimum_deadline?.status === "currently_due" || e.minimum_deadline?.status === "past_due"),
+  );
   await prisma.caregiverProfile.updateMany({
     where: { stripeAccountId: account.id },
     data: {
-      stripeOnboardingComplete: Boolean(account.details_submitted),
-      stripePayoutsEnabled: account.capabilities?.transfers === "active",
+      stripeOnboardingComplete: transfers === "active" || !dueFromUser,
+      stripePayoutsEnabled: transfers === "active",
     },
   });
 }
@@ -97,7 +112,7 @@ export async function refreshFromStripe(opts: {
     opts.identitySessionId
       ? s.identity.verificationSessions.retrieve(opts.identitySessionId).then(syncIdentitySession)
       : null,
-    opts.accountId ? s.accounts.retrieve(opts.accountId).then(syncConnectAccount) : null,
+    opts.accountId ? syncConnectAccount(opts.accountId) : null,
     opts.checkoutSessionId ? s.checkout.sessions.retrieve(opts.checkoutSessionId).then(syncCheckoutSession) : null,
   ]);
 }
