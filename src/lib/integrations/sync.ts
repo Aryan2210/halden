@@ -9,10 +9,10 @@ import { stripe } from "@/lib/integrations/stripe";
  * The tier is always recomputed from the component statuses, never set directly.
  */
 export async function updateVerification(
-  where: Prisma.VerificationWhereUniqueInput,
+  where: Prisma.VerificationWhereInput,
   data: Prisma.VerificationUpdateInput,
 ) {
-  const existing = await prisma.verification.findUnique({ where });
+  const existing = await prisma.verification.findFirst({ where });
   if (!existing) return null;
 
   const updated = await prisma.verification.update({ where: { id: existing.id }, data });
@@ -69,7 +69,7 @@ export async function syncConnectAccount(account: Stripe.Account) {
 /* ---------- Booking payments ---------- */
 
 export async function syncCheckoutSession(session: Stripe.Checkout.Session) {
-  const payment = await prisma.payment.findUnique({ where: { stripeCheckoutSessionId: session.id } });
+  const payment = await prisma.payment.findFirst({ where: { stripeCheckoutSessionId: session.id } });
   if (!payment || payment.status !== "PENDING") return payment;
 
   if (session.status === "complete") {

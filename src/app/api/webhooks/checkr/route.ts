@@ -34,7 +34,7 @@ export async function POST(req: Request) {
 
   try {
     if (candidateId) {
-      const verification = await prisma.verification.findUnique({ where: { checkrCandidateId: candidateId } });
+      const verification = await prisma.verification.findFirst({ where: { checkrCandidateId: candidateId } });
       if (verification) await handle(event.type, object, verification.id, candidateId);
     }
   } catch (err) {

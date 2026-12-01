@@ -196,13 +196,13 @@ model Verification {
 
   identityStatus     VerificationStatus @default(NOT_STARTED)
   identityProvider   String? // e.g. "stripe_identity", "persona"
-  identityCheckId    String? @unique // Stripe Identity verification session id
+  identityCheckId    String? // Stripe Identity verification session id
   identityVerifiedAt DateTime?
 
   backgroundCheckStatus   VerificationStatus @default(NOT_STARTED)
   backgroundCheckProvider String? // "checkr"
   backgroundCheckId       String? // Checkr report id
-  checkrCandidateId       String? @unique
+  checkrCandidateId       String?
   checkrInvitationUrl     String?
   continuousCheckId       String?
   continuousMonitoringEnabled Boolean   @default(false)
@@ -215,6 +215,9 @@ model Verification {
   createdAt DateTime         @default(now())
 
   references References[]
+
+  @@index([identityCheckId])
+  @@index([checkrCandidateId])
 }
 
 // Deliberately named `References` (plural model for a reference-check
@@ -400,13 +403,15 @@ model Payment {
   id                    String        @id @default(cuid())
   bookingId             String        @unique
   booking               Booking       @relation(fields: [bookingId], references: [id])
-  stripeCheckoutSessionId String? @unique
+  stripeCheckoutSessionId String?
   stripePaymentIntentId String?
   stripeTransferId      String?
   amountCents           Int
   platformFeeCents      Int
   status                PaymentStatus @default(PENDING)
   payoutStatus          PayoutStatus?
+
+  @@index([stripeCheckoutSessionId])
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 }
