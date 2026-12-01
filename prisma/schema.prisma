@@ -154,9 +154,10 @@ model CaregiverProfile {
   state           String?
   zip             String?
 
-  // Stripe Connect payout account (Phase 3)
-  stripeAccountId         String?
+  // Stripe Connect Express account used for payouts
+  stripeAccountId          String?
   stripeOnboardingComplete Boolean @default(false)
+  stripePayoutsEnabled     Boolean @default(false)
 
   verification  Verification?
   availability  AvailabilitySlot[]
@@ -195,12 +196,15 @@ model Verification {
 
   identityStatus     VerificationStatus @default(NOT_STARTED)
   identityProvider   String? // e.g. "stripe_identity", "persona"
-  identityCheckId    String? // external session/verification id
+  identityCheckId    String? @unique // Stripe Identity verification session id
   identityVerifiedAt DateTime?
 
   backgroundCheckStatus   VerificationStatus @default(NOT_STARTED)
   backgroundCheckProvider String? // "checkr"
-  backgroundCheckId       String? // Checkr candidate/report id
+  backgroundCheckId       String? // Checkr report id
+  checkrCandidateId       String? @unique
+  checkrInvitationUrl     String?
+  continuousCheckId       String?
   continuousMonitoringEnabled Boolean   @default(false)
   continuousMonitoringSince   DateTime?
 
@@ -396,6 +400,7 @@ model Payment {
   id                    String        @id @default(cuid())
   bookingId             String        @unique
   booking               Booking       @relation(fields: [bookingId], references: [id])
+  stripeCheckoutSessionId String? @unique
   stripePaymentIntentId String?
   stripeTransferId      String?
   amountCents           Int
@@ -404,4 +409,14 @@ model Payment {
   payoutStatus          PayoutStatus?
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
+}
+
+// ---------- Integrations ----------
+
+// Every processed webhook event, so retries from Stripe/Checkr are idempotent.
+model WebhookEvent {
+  id         String   @id // provider event id
+  provider   String // "stripe" | "checkr"
+  type       String
+  receivedAt DateTime @default(now())
 }

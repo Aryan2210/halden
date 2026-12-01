@@ -9,6 +9,17 @@ import {
   submitReview,
 } from "@/app/bookings/actions";
 import { startConversation } from "@/app/messages/actions";
+import { payForBooking } from "@/app/bookings/actions";
+import { bookingAmountCents, stripeEnabled } from "@/lib/integrations/stripe";
+import { refreshFromStripe } from "@/lib/integrations/sync";
+
+const PAYMENT_LABEL: Record<string, string> = {
+  PENDING: "Checkout started — not paid yet",
+  AUTHORIZED: "Paid — held until the booking is completed",
+  CAPTURED: "Paid — released to the caregiver",
+  REFUNDED: "Payment released back to the family",
+  FAILED: "Checkout expired or failed",
+};
 
 const STATUS_STYLE: Record<string, string> = {
   REQUESTED: "bg-warn-soft text-warn",
@@ -20,11 +31,19 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function BookingDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ checkout?: string }>;
 }) {
   const { id } = await params;
+  const { checkout } = await searchParams;
   const user = await requireDbUser();
+
+  // Returning from Stripe Checkout: sync right away rather than waiting for the webhook.
+  if (checkout && stripeEnabled()) {
+    await refreshFromStripe({ checkoutSessionId: checkout }).catch(() => {});
+  }
 
   const booking = await prisma.booking.findUnique({
     where: { id },
@@ -33,6 +52,7 @@ export default async function BookingDetailPage({
       familyProfile: true,
       caregiverProfile: true,
       review: true,
+      payment: true,
     },
   });
   if (!booking) notFound();
@@ -65,8 +85,18 @@ export default async function BookingDetailPage({
           <Row label="Start" value={new Date(booking.startTime).toLocaleString()} />
           <Row label="End" value={new Date(booking.endTime).toLocaleString()} />
           <Row label="Rate" value={`$${(booking.rateCents / 100).toFixed(2)}/hr`} />
+          <Row label="Total" value={`$${(bookingAmountCents(booking).amount / 100).toFixed(2)}`} />
         </dl>
       </section>
+
+      <PaymentSection
+        bookingId={booking.id}
+        status={booking.status}
+        payment={booking.payment}
+        isFamily={isFamily}
+        caregiverReady={booking.caregiverProfile.stripePayoutsEnabled}
+        amountCents={bookingAmountCents(booking).amount}
+      />
 
       <div className="mt-6 flex flex-wrap gap-2">
         {isCaregiver && booking.status === "REQUESTED" && (
@@ -156,6 +186,56 @@ export default async function BookingDetailPage({
         </section>
       )}
     </div>
+  );
+}
+
+function PaymentSection({
+  bookingId,
+  status,
+  payment,
+  isFamily,
+  caregiverReady,
+  amountCents,
+}: {
+  bookingId: string;
+  status: string;
+  payment: { status: string; amountCents: number; platformFeeCents: number } | null;
+  isFamily: boolean;
+  caregiverReady: boolean;
+  amountCents: number;
+}) {
+  if (!stripeEnabled()) return null;
+  const paid = payment && (payment.status === "AUTHORIZED" || payment.status === "CAPTURED");
+  return (
+    <section className="mt-4 card p-6 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium text-foreground">Payment</p>
+          <p className="mt-1 text-muted">
+            {payment
+              ? PAYMENT_LABEL[payment.status]
+              : status === "ACCEPTED"
+                ? caregiverReady
+                  ? "Not paid yet. Your card is only charged when you mark the booking complete."
+                  : "The caregiver is still setting up payouts — payment opens once they're done."
+                : status === "REQUESTED"
+                  ? "Payment opens once the caregiver accepts."
+                  : "No payment was collected through Halden for this booking."}
+          </p>
+          {payment && !isFamily && paid && (
+            <p className="mt-1 text-xs text-muted">
+              You receive ${((payment.amountCents - payment.platformFeeCents) / 100).toFixed(2)} after the{" "}
+              ${(payment.platformFeeCents / 100).toFixed(2)} platform fee.
+            </p>
+          )}
+        </div>
+        {isFamily && status === "ACCEPTED" && caregiverReady && !paid && (
+          <form action={payForBooking.bind(null, bookingId)}>
+            <button className="btn-primary">Pay ${(amountCents / 100).toFixed(2)}</button>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }
 

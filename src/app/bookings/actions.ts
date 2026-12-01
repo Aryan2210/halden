@@ -4,6 +4,73 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireDbUser, requireFamilyUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { appUrl, bookingAmountCents, stripe, stripeEnabled } from "@/lib/integrations/stripe";
+
+/**
+ * Family pays for an accepted booking via Stripe Checkout. The card is only
+ * authorized (manual capture); funds are captured — and routed to the
+ * caregiver's Connect account minus the platform fee — when the booking is
+ * marked complete.
+ */
+export async function payForBooking(bookingId: string) {
+  const { user, familyProfile } = await requireFamilyUser();
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { caregiverProfile: true, posting: true, payment: true },
+  });
+  if (!booking || booking.familyProfileId !== familyProfile.id) throw new Error("Booking not found.");
+  if (booking.status !== "ACCEPTED") throw new Error("You can pay once the caregiver has accepted.");
+  if (booking.payment && booking.payment.status === "AUTHORIZED") redirect(`/bookings/${bookingId}`);
+  const destination = booking.caregiverProfile.stripeAccountId;
+  if (!booking.caregiverProfile.stripePayoutsEnabled || !destination) {
+    throw new Error("This caregiver hasn't finished setting up payouts yet.");
+  }
+
+  const { amount, fee, hours } = bookingAmountCents(booking);
+  if (amount < 50) throw new Error("This booking is too short to charge.");
+
+  const session = await stripe().checkout.sessions.create({
+    mode: "payment",
+    customer_email: user.email,
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: amount,
+          product_data: {
+            name: `${booking.posting.title} — ${booking.caregiverProfile.displayName}`,
+            description: `${hours.toFixed(1)} hours at $${(booking.rateCents / 100).toFixed(2)}/hr`,
+          },
+        },
+      },
+    ],
+    payment_intent_data: {
+      capture_method: "manual",
+      application_fee_amount: fee,
+      transfer_data: { destination },
+      metadata: { bookingId },
+    },
+    metadata: { bookingId },
+    success_url: appUrl(`/bookings/${bookingId}?checkout={CHECKOUT_SESSION_ID}`),
+    cancel_url: appUrl(`/bookings/${bookingId}`),
+  });
+
+  await prisma.payment.upsert({
+    where: { bookingId },
+    update: { stripeCheckoutSessionId: session.id, amountCents: amount, platformFeeCents: fee, status: "PENDING" },
+    create: {
+      bookingId,
+      stripeCheckoutSessionId: session.id,
+      amountCents: amount,
+      platformFeeCents: fee,
+      status: "PENDING",
+    },
+  });
+
+  if (!session.url) throw new Error("Stripe didn't return a checkout link. Try again.");
+  redirect(session.url);
+}
 
 export async function requestBooking(formData: FormData) {
   const { familyProfile } = await requireFamilyUser();
@@ -90,6 +157,12 @@ export async function cancelBooking(bookingId: string) {
     throw new Error("This booking can no longer be cancelled.");
   }
 
+  const payment = await prisma.payment.findUnique({ where: { bookingId } });
+  if (payment?.status === "AUTHORIZED" && payment.stripePaymentIntentId) {
+    await stripe().paymentIntents.cancel(payment.stripePaymentIntentId);
+    await prisma.payment.update({ where: { id: payment.id }, data: { status: "REFUNDED" } });
+  }
+
   await prisma.booking.update({
     where: { id: bookingId },
     data: { status: "CANCELLED" },
@@ -107,6 +180,21 @@ export async function completeBooking(bookingId: string) {
   }
   if (booking.status !== "ACCEPTED") {
     throw new Error("Only accepted bookings can be marked complete.");
+  }
+
+  const [payment, caregiver] = await Promise.all([
+    prisma.payment.findUnique({ where: { bookingId } }),
+    prisma.caregiverProfile.findUnique({ where: { id: booking.caregiverProfileId } }),
+  ]);
+  if (payment?.status === "AUTHORIZED" && payment.stripePaymentIntentId) {
+    // Capturing a destination charge moves the funds (minus the fee) to the caregiver.
+    await stripe().paymentIntents.capture(payment.stripePaymentIntentId);
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: "CAPTURED", payoutStatus: "PAID" },
+    });
+  } else if (stripeEnabled() && caregiver?.stripePayoutsEnabled) {
+    throw new Error("Pay for this booking before marking it complete.");
   }
 
   await prisma.booking.update({

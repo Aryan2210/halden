@@ -21,6 +21,7 @@ export async function SiteHeader() {
             <NavLink href="/messages">Messages</NavLink>
             {isFamily && <NavLink href="/saved">Saved</NavLink>}
             {isCaregiver && <NavLink href="/jobs?mine=1">Applications</NavLink>}
+            {isCaregiver && <NavLink href="/verification">Verification</NavLink>}
           </Show>
         </nav>
 

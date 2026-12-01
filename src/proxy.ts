@@ -9,6 +9,7 @@ const isProtectedRoute = createRouteMatcher([
   "/incidents/new(.*)",
   "/admin(.*)",
   "/settings(.*)",
+  "/verification(.*)",
   "/saved(.*)",
 ]);
 

@@ -24,7 +24,8 @@
     "pg": "^8.23.1",
     "prisma": "^7.9.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "@clerk/testing": "^2.2.17",

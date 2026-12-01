@@ -186,6 +186,7 @@ export default async function DashboardPage() {
         actions={
           <>
             <Link href="/jobs" className="btn-primary">Browse jobs</Link>
+            <Link href="/verification" className="btn-secondary">Verification &amp; payouts</Link>
             <Link href={`/caregivers/${caregiverProfile.id}`} className="btn-secondary">Public profile</Link>
           </>
         }
@@ -193,7 +194,8 @@ export default async function DashboardPage() {
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
         <TrustBadge tier={verification?.tier ?? "UNVERIFIED"} />
         <span>
-          Verification is reviewed by the trust team. Keep your{" "}
+          <Link href="/verification" className="text-foreground underline underline-offset-4">Complete verification</Link>{" "}
+          to rank higher with families, and keep your{" "}
           <Link href="/settings" className="text-foreground underline underline-offset-4">profile and availability</Link> up to date.
         </span>
       </div>
