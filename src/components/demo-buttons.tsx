@@ -15,8 +15,13 @@ export function DemoButtons({ compact = false }: { compact?: boolean }) {
     setPending(role);
     try {
       const url = await getDemoSignInUrl(role);
-      if (clerk.isSignedIn) await clerk.signOut();
-      window.location.assign(url);
+      // Signing out redirects on its own, so hand it the demo sign-in URL
+      // as the destination instead of navigating afterwards.
+      if (clerk.isSignedIn) {
+        await clerk.signOut({ redirectUrl: url });
+      } else {
+        window.location.assign(url);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't start the demo.");
       setPending(null);
