@@ -6,7 +6,7 @@ export default async function NewPostingPage() {
 
   return (
     <div className="mx-auto max-w-xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">
+      <h1 className="page-title">
         Post a care need
       </h1>
       <p className="mt-2 text-sm text-muted">
@@ -87,7 +87,7 @@ export default async function NewPostingPage() {
 
         <button
           type="submit"
-          className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className="btn-primary"
         >
           Post need
         </button>

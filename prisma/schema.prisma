@@ -1,5 +1,5 @@
-// Wardwell — marketplace schema
-// See CLAUDE.md for the trust-and-safety data model rationale.
+// Halden — marketplace schema
+// Trust data lives in the Verification model; tiers are always derived, never set directly.
 
 generator client {
   provider = "prisma-client"
@@ -77,6 +77,13 @@ enum PayoutStatus {
   FAILED
 }
 
+enum ApplicationStatus {
+  PENDING
+  SHORTLISTED
+  DECLINED
+  WITHDRAWN
+}
+
 enum IncidentCategory {
   SAFETY_CONCERN
   POLICY_VIOLATION
@@ -127,6 +134,7 @@ model FamilyProfile {
   postings      Posting[]
   bookings      Booking[]
   conversations Conversation[]
+  saved         SavedCaregiver[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -156,6 +164,8 @@ model CaregiverProfile {
   conversations Conversation[]
   reviewsReceived Review[]        @relation("ReviewTarget")
   incidentsAbout  Incident[]      @relation("IncidentSubject")
+  applications    Application[]
+  savedBy         SavedCaregiver[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -279,11 +289,40 @@ model Posting {
   scheduleNotes   String?
   status          PostingStatus @default(OPEN)
 
-  bookings  Booking[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  bookings     Booking[]
+  applications Application[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([status, careType])
+}
+
+// A caregiver applying to a family's open posting (the job board).
+model Application {
+  id                 String            @id @default(cuid())
+  postingId          String
+  posting            Posting           @relation(fields: [postingId], references: [id], onDelete: Cascade)
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile  @relation(fields: [caregiverProfileId], references: [id], onDelete: Cascade)
+  message            String
+  status             ApplicationStatus @default(PENDING)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@unique([postingId, caregiverProfileId])
+  @@index([caregiverProfileId])
+}
+
+// A family's shortlist of caregivers.
+model SavedCaregiver {
+  id                 String           @id @default(cuid())
+  familyProfileId    String
+  familyProfile      FamilyProfile    @relation(fields: [familyProfileId], references: [id], onDelete: Cascade)
+  caregiverProfileId String
+  caregiverProfile   CaregiverProfile @relation(fields: [caregiverProfileId], references: [id], onDelete: Cascade)
+  createdAt          DateTime         @default(now())
+
+  @@unique([familyProfileId, caregiverProfileId])
 }
 
 model Booking {

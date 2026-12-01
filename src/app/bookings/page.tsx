@@ -24,7 +24,7 @@ export default async function BookingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">Bookings</h1>
+      <h1 className="page-title">Bookings</h1>
 
       {bookings.length === 0 ? (
         <p className="mt-6 text-sm text-muted">No bookings yet.</p>

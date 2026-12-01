@@ -99,7 +99,7 @@ export function OnboardingForm() {
               {CARE_TYPES.map((ct) => (
                 <label
                   key={ct.value}
-                  className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary"
+                  className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm cursor-pointer has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground"
                 >
                   <input
                     type="checkbox"
@@ -144,7 +144,7 @@ export function OnboardingForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+        className="btn-primary"
       >
         {pending ? "Saving…" : "Finish setup"}
       </button>
@@ -165,7 +165,7 @@ function RoleCard({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-2xl border border-border bg-surface p-6 text-left transition hover:border-primary/40 hover:shadow-sm"
+      className="card p-6 text-left transition hover:border-primary/40 hover:shadow-sm"
     >
       <p className="font-semibold text-foreground">{title}</p>
       <p className="mt-1 text-sm text-muted">{body}</p>

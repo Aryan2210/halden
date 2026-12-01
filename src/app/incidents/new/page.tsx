@@ -11,11 +11,11 @@ export default async function ReportIncidentPage({
 
   return (
     <div className="mx-auto max-w-xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">
+      <h1 className="page-title">
         Report a concern
       </h1>
       <p className="mt-2 text-sm text-muted">
-        This goes directly to Wardwell&apos;s trust &amp; safety team, not to
+        This goes directly to Halden&apos;s trust &amp; safety team, not to
         the other person. Tell us what happened — we&apos;ll follow up.
       </p>
 
@@ -47,7 +47,7 @@ export default async function ReportIncidentPage({
 
         <button
           type="submit"
-          className="rounded-full bg-danger px-6 py-3 text-sm font-medium text-white hover:opacity-90"
+          className="btn bg-danger text-white hover:opacity-90"
         >
           Submit report
         </button>

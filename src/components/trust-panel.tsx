@@ -45,11 +45,12 @@ export function TrustPanel({
   ] as const;
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-6">
+    <section className="card p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
-            Trust &amp; safety
+          <p className="eyebrow">Trust &amp; safety</p>
+          <h2 className="mt-2 font-display text-2xl text-foreground">
+            What &ldquo;verified&rdquo; means here
           </h2>
           <p className="mt-1 text-sm text-muted">{tierInfo.description}</p>
         </div>
@@ -58,7 +59,7 @@ export function TrustPanel({
 
       {verification?.continuousMonitoringEnabled &&
         verification.continuousMonitoringSince && (
-          <div className="mt-4 flex items-center gap-2 rounded-lg bg-primary-soft px-4 py-2.5 text-sm text-primary">
+          <div className="mt-4 flex items-center gap-2 rounded-md border border-primary/15 bg-primary-soft px-4 py-2.5 text-sm text-primary">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
@@ -68,12 +69,12 @@ export function TrustPanel({
           </div>
         )}
 
-      <ul className="mt-5 space-y-4">
+      <ul className="mt-6 divide-y divide-border border-y border-border">
         {rows.map(({ key, status }) => {
           const info = CHECK_EXPLANATIONS[key];
           const tone = statusTone(status);
           return (
-            <li key={key} className="flex items-start gap-3">
+            <li key={key} className="flex items-start gap-3 py-4">
               <span
                 className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[tone]}`}
                 aria-hidden

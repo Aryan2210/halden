@@ -20,7 +20,7 @@ export default async function MessagesPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">Messages</h1>
+      <h1 className="page-title">Messages</h1>
 
       {conversations.length === 0 ? (
         <p className="mt-6 text-sm text-muted">

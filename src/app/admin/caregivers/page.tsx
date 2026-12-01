@@ -19,8 +19,8 @@ export default async function AdminCaregiversPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">
+    <div className="mx-auto max-w-5xl px-6 py-14 md:py-16">
+      <h1 className="page-title">
         Caregiver verification
       </h1>
       <p className="mt-1 text-sm text-muted">

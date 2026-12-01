@@ -46,7 +46,7 @@ export default async function ConversationPage({
         )}
       </div>
 
-      <div className="mt-6 flex-1 space-y-3 rounded-2xl border border-border bg-surface p-5">
+      <div className="mt-6 flex-1 space-y-3 card p-5">
         {conversation.messages.length === 0 ? (
           <p className="text-sm text-muted">
             No messages yet — say hello before booking.
@@ -84,7 +84,7 @@ export default async function ConversationPage({
           placeholder="Write a message…"
           className="input mt-0 flex-1"
         />
-        <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+        <button className="btn-primary">
           Send
         </button>
       </form>

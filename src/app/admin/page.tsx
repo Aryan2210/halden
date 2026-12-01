@@ -14,8 +14,8 @@ export default async function AdminOverviewPage() {
     ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">Trust &amp; safety</h1>
+    <div className="mx-auto max-w-5xl px-6 py-14 md:py-16">
+      <h1 className="page-title">Trust &amp; safety</h1>
       <p className="mt-1 text-sm text-muted">
         Internal dashboard — not visible to families or caregivers.
       </p>
@@ -23,7 +23,7 @@ export default async function AdminOverviewPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link
           href="/admin/incidents"
-          className="rounded-2xl border border-border bg-surface p-6 hover:border-primary/40"
+          className="card p-6 hover:border-primary/40"
         >
           <p className="text-sm text-muted">Incident queue</p>
           <p className="mt-1 text-3xl font-semibold text-foreground">
@@ -36,7 +36,7 @@ export default async function AdminOverviewPage() {
 
         <Link
           href="/admin/caregivers"
-          className="rounded-2xl border border-border bg-surface p-6 hover:border-primary/40"
+          className="card p-6 hover:border-primary/40"
         >
           <p className="text-sm text-muted">Caregiver verification</p>
           <p className="mt-1 text-3xl font-semibold text-foreground">

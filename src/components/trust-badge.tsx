@@ -2,10 +2,10 @@ import type { VerificationTier } from "@/generated/prisma/client";
 import { TIER_INFO } from "@/lib/verification";
 
 const TIER_STYLES: Record<VerificationTier, string> = {
-  UNVERIFIED: "bg-border/60 text-muted",
-  IDENTITY_VERIFIED: "bg-warn-soft text-warn",
-  BACKGROUND_CHECKED: "bg-primary-soft text-primary",
-  FULLY_VERIFIED: "bg-primary text-primary-foreground",
+  UNVERIFIED: "border-border text-muted",
+  IDENTITY_VERIFIED: "border-warn/30 bg-warn-soft text-warn",
+  BACKGROUND_CHECKED: "border-primary/20 bg-primary-soft text-primary",
+  FULLY_VERIFIED: "border-primary bg-primary text-primary-foreground",
 };
 
 export function TrustBadge({
@@ -19,7 +19,7 @@ export function TrustBadge({
   return (
     <span
       title={info.description}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${TIER_STYLES[tier]} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${TIER_STYLES[tier]} ${className}`}
     >
       <TierIcon tier={tier} />
       {info.label}

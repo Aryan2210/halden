@@ -12,8 +12,8 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="text-2xl font-semibold text-foreground">
-        Set up your Wardwell account
+      <h1 className="page-title">
+        Set up your Halden account
       </h1>
       <p className="mt-2 text-sm text-muted">
         Tell us who you are. You can add more detail — including

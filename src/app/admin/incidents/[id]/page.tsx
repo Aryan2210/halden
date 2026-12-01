@@ -59,7 +59,7 @@ export default async function AdminIncidentDetailPage({
         </p>
       )}
 
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
+      <section className="mt-6 card p-6">
         <p className="whitespace-pre-wrap text-sm text-foreground/80">
           {incident.description}
         </p>
@@ -73,8 +73,8 @@ export default async function AdminIncidentDetailPage({
         </p>
       )}
 
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-base font-semibold text-foreground">Respond</h2>
+      <section className="mt-6 card p-6">
+        <h2 className="font-display text-2xl text-foreground">Respond</h2>
         <form
           key={incident.updatedAt.toISOString()}
           action={resolveIncident.bind(null, incident.id)}
@@ -104,7 +104,7 @@ export default async function AdminIncidentDetailPage({
               className="input"
             />
           </label>
-          <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <button className="btn-primary">
             Save
           </button>
         </form>

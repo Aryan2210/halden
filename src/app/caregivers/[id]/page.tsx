@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { getDbUser } from "@/lib/auth";
 import { TrustPanel } from "@/components/trust-panel";
 import { startConversation } from "@/app/messages/actions";
+import { SaveButton } from "@/components/save-button";
+import { Avatar } from "@/components/avatar";
+import { TrustBadge } from "@/components/trust-badge";
 
 const CARE_TYPE_LABEL: Record<string, string> = {
   CHILDCARE: "Childcare",
@@ -42,38 +45,60 @@ export default async function CaregiverProfilePage({
 
   const dbUser = await getDbUser();
   const isFamily = Boolean(dbUser?.familyProfile);
+  const isOwnProfile = dbUser?.caregiverProfile?.id === caregiver.id;
+  const saved = dbUser?.familyProfile
+    ? Boolean(
+        await prisma.savedCaregiver.findUnique({
+          where: {
+            familyProfileId_caregiverProfileId: {
+              familyProfileId: dbUser.familyProfile.id,
+              caregiverProfileId: caregiver.id,
+            },
+          },
+        }),
+      )
+    : false;
   const location = [caregiver.city, caregiver.state].filter(Boolean).join(", ");
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
+    <div className="mx-auto max-w-5xl px-6 py-14 md:py-16">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            {caregiver.displayName}
-          </h1>
-          {location && <p className="mt-1 text-sm text-muted">{location}</p>}
-          {avgRating !== null && (
-            <p className="mt-1 text-sm text-foreground/80">
-              ★ {avgRating.toFixed(1)} ({caregiver.reviewsReceived.length}{" "}
-              review{caregiver.reviewsReceived.length === 1 ? "" : "s"})
-            </p>
-          )}
+        <div className="flex items-center gap-5">
+          <Avatar name={caregiver.displayName} size="lg" />
+          <div>
+            <h1 className="page-title">{caregiver.displayName}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <TrustBadge tier={caregiver.verification?.tier ?? "UNVERIFIED"} />
+              {location && <span>{location}</span>}
+              {avgRating !== null && (
+                <span className="text-foreground/80">
+                  ★ {avgRating.toFixed(1)} · {caregiver.reviewsReceived.length} review
+                  {caregiver.reviewsReceived.length === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {isFamily ? (
+          {isOwnProfile ? (
+            <Link href="/settings" className="btn-secondary">
+              Edit your profile
+            </Link>
+          ) : isFamily ? (
             <>
+              <SaveButton caregiverProfileId={caregiver.id} saved={saved} />
               <form action={startConversation.bind(null, caregiver.id)}>
                 <button
                   type="submit"
-                  className="rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-foreground hover:border-primary/40"
+                  className="btn-secondary"
                 >
                   Message
                 </button>
               </form>
               <Link
                 href={`/bookings/new?caregiverId=${caregiver.id}`}
-                className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                className="btn-primary"
               >
                 Request booking
               </Link>
@@ -81,7 +106,7 @@ export default async function CaregiverProfilePage({
           ) : (
             <Link
               href="/sign-up"
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+              className="btn-primary"
             >
               Sign up to message or book
             </Link>
@@ -89,20 +114,20 @@ export default async function CaregiverProfilePage({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="mt-12 grid gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">
           {caregiver.bio && (
-            <section className="rounded-2xl border border-border bg-surface p-6">
-              <h2 className="text-base font-semibold text-foreground">About</h2>
-              <p className="mt-2 text-sm text-foreground/80">{caregiver.bio}</p>
+            <section className="card p-6">
+              <h2 className="font-display text-2xl text-foreground">About</h2>
+              <p className="mt-3 leading-relaxed text-foreground/80">{caregiver.bio}</p>
             </section>
           )}
 
           <TrustPanel verification={caregiver.verification} />
 
           {caregiver.reviewsReceived.length > 0 && (
-            <section className="rounded-2xl border border-border bg-surface p-6">
-              <h2 className="text-base font-semibold text-foreground">
+            <section className="card p-6">
+              <h2 className="font-display text-2xl text-foreground">
                 Reviews
               </h2>
               <ul className="mt-3 space-y-4">
@@ -123,8 +148,8 @@ export default async function CaregiverProfilePage({
         </div>
 
         <div className="space-y-6">
-          <section className="rounded-2xl border border-border bg-surface p-6">
-            <h2 className="text-base font-semibold text-foreground">Details</h2>
+          <section className="card p-6">
+            <h2 className="font-display text-2xl text-foreground">Details</h2>
             <dl className="mt-3 space-y-3 text-sm">
               <div>
                 <dt className="text-muted">Care types</dt>
@@ -133,7 +158,7 @@ export default async function CaregiverProfilePage({
                     ? caregiver.careTypes.map((type) => (
                         <span
                           key={type}
-                          className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent"
+                          className="rounded-full border border-accent/20 bg-accent-soft px-2.5 py-0.5 text-xs text-accent"
                         >
                           {CARE_TYPE_LABEL[type] ?? type}
                         </span>
@@ -169,8 +194,8 @@ export default async function CaregiverProfilePage({
           </section>
 
           {caregiver.availability.length > 0 && (
-            <section className="rounded-2xl border border-border bg-surface p-6">
-              <h2 className="text-base font-semibold text-foreground">
+            <section className="card p-6">
+              <h2 className="font-display text-2xl text-foreground">
                 Availability
               </h2>
               <ul className="mt-3 space-y-1 text-sm text-foreground/80">

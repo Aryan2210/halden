@@ -10,7 +10,7 @@ export const TIER_INFO: Record<
   UNVERIFIED: {
     label: "Not yet verified",
     description:
-      "This caregiver hasn't completed Wardwell's verification process yet.",
+      "This caregiver hasn't completed Halden's verification process yet.",
   },
   IDENTITY_VERIFIED: {
     label: "Identity verified",
@@ -43,7 +43,7 @@ export const CHECK_EXPLANATIONS = {
   references: {
     label: "Reference check",
     description:
-      "Wardwell contacts the references this caregiver listed with a structured set of questions and logs what they say — summarized here, not just collected and filed away.",
+      "Halden contacts the references this caregiver listed with a structured set of questions and logs what they say — summarized here, not just collected and filed away.",
   },
 } as const satisfies Record<string, { label: string; description: string }>;
 

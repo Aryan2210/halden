@@ -47,7 +47,7 @@ export default async function AdminCaregiverDetailPage({
       </Link>
 
       <div className="mt-3 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">
+        <h1 className="page-title">
           {caregiver.displayName}
         </h1>
         <TrustBadge tier={v?.tier ?? "UNVERIFIED"} />
@@ -59,8 +59,8 @@ export default async function AdminCaregiverDetailPage({
       </p>
 
       {v && (
-        <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="text-base font-semibold text-foreground">
+        <section className="mt-6 card p-6">
+          <h2 className="font-display text-2xl text-foreground">
             Manual override
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -97,7 +97,7 @@ export default async function AdminCaregiverDetailPage({
               </span>
               <textarea name="notes" rows={2} className="input" />
             </label>
-            <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+            <button className="btn-primary">
               Save override
             </button>
           </form>
@@ -105,8 +105,8 @@ export default async function AdminCaregiverDetailPage({
       )}
 
       {caregiver.incidentsAbout.length > 0 && (
-        <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="text-base font-semibold text-foreground">
+        <section className="mt-6 card p-6">
+          <h2 className="font-display text-2xl text-foreground">
             Incidents about this caregiver
           </h2>
           <ul className="mt-3 space-y-2">
@@ -114,7 +114,7 @@ export default async function AdminCaregiverDetailPage({
               <li key={incident.id}>
                 <Link
                   href={`/admin/incidents/${incident.id}`}
-                  className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-background"
+                  className="flex items-center justify-between rounded-md px-2 py-2 text-sm hover:bg-background"
                 >
                   <span className="text-foreground">
                     {incident.category.replaceAll("_", " ")}
@@ -128,8 +128,8 @@ export default async function AdminCaregiverDetailPage({
       )}
 
       {actions.length > 0 && (
-        <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="text-base font-semibold text-foreground">
+        <section className="mt-6 card p-6">
+          <h2 className="font-display text-2xl text-foreground">
             Admin action history
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-muted">

@@ -7,10 +7,10 @@ import { requestBooking } from "@/app/bookings/actions";
 export default async function NewBookingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ caregiverId?: string }>;
+  searchParams: Promise<{ caregiverId?: string; postingId?: string }>;
 }) {
   const { familyProfile } = await requireFamilyUser();
-  const { caregiverId } = await searchParams;
+  const { caregiverId, postingId } = await searchParams;
   if (!caregiverId) notFound();
 
   const caregiver = await prisma.caregiverProfile.findUnique({
@@ -29,12 +29,12 @@ export default async function NewBookingPage({
 
   return (
     <div className="mx-auto max-w-xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">
+      <h1 className="page-title">
         Request a booking with {caregiver.displayName}
       </h1>
 
       {openPostings.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-border bg-surface p-6 text-sm text-muted">
+        <div className="mt-6 card p-6 text-sm text-muted">
           You don&apos;t have an open care need posted yet.{" "}
           <Link href="/postings/new" className="font-medium text-primary hover:underline">
             Post one first
@@ -49,7 +49,7 @@ export default async function NewBookingPage({
             <span className="text-sm font-medium text-foreground">
               Which care need is this for?
             </span>
-            <select name="postingId" required className="input">
+            <select name="postingId" required className="input" defaultValue={postingId}>
               {openPostings.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
@@ -98,7 +98,7 @@ export default async function NewBookingPage({
 
           <button
             type="submit"
-            className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+            className="btn-primary"
           >
             Send booking request
           </button>

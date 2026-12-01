@@ -48,7 +48,7 @@ export default async function BookingDetailPage({
     <div className="mx-auto max-w-2xl px-6 py-12">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">
+          <h1 className="page-title">
             {booking.posting.title}
           </h1>
           <p className="mt-1 text-sm text-muted">with {counterpart.displayName}</p>
@@ -60,7 +60,7 @@ export default async function BookingDetailPage({
         </span>
       </div>
 
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-6 text-sm">
+      <section className="mt-6 card p-6 text-sm">
         <dl className="space-y-2">
           <Row label="Start" value={new Date(booking.startTime).toLocaleString()} />
           <Row label="End" value={new Date(booking.endTime).toLocaleString()} />
@@ -72,12 +72,12 @@ export default async function BookingDetailPage({
         {isCaregiver && booking.status === "REQUESTED" && (
           <>
             <form action={respondToBooking.bind(null, booking.id, "ACCEPTED")}>
-              <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+              <button className="btn-primary">
                 Accept
               </button>
             </form>
             <form action={respondToBooking.bind(null, booking.id, "DECLINED")}>
-              <button className="rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:border-danger/40 hover:text-danger">
+              <button className="btn border border-border bg-surface text-foreground hover:border-danger/40 hover:text-danger">
                 Decline
               </button>
             </form>
@@ -86,7 +86,7 @@ export default async function BookingDetailPage({
 
         {isFamily && booking.status === "ACCEPTED" && (
           <form action={completeBooking.bind(null, booking.id)}>
-            <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+            <button className="btn-primary">
               Mark as completed
             </button>
           </form>
@@ -94,7 +94,7 @@ export default async function BookingDetailPage({
 
         {(booking.status === "REQUESTED" || booking.status === "ACCEPTED") && (
           <form action={cancelBooking.bind(null, booking.id)}>
-            <button className="rounded-full border border-border px-5 py-2.5 text-sm font-medium text-muted hover:border-danger/40 hover:text-danger">
+            <button className="btn border border-border bg-surface text-muted hover:border-danger/40 hover:text-danger">
               Cancel
             </button>
           </form>
@@ -102,7 +102,7 @@ export default async function BookingDetailPage({
 
         {isFamily && counterpartCaregiverId && (
           <form action={startConversation.bind(null, counterpartCaregiverId)}>
-            <button className="rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:border-primary/40">
+            <button className="btn-secondary">
               Message
             </button>
           </form>
@@ -110,15 +110,15 @@ export default async function BookingDetailPage({
 
         <Link
           href={`/incidents/new?bookingId=${booking.id}`}
-          className="rounded-full border border-border px-5 py-2.5 text-sm font-medium text-danger hover:bg-danger-soft"
+          className="btn border border-border bg-surface text-danger hover:border-danger/40 hover:text-danger"
         >
           Report a concern
         </Link>
       </div>
 
       {isFamily && booking.status === "COMPLETED" && (
-        <section className="mt-8 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="text-base font-semibold text-foreground">
+        <section className="mt-8 card p-6">
+          <h2 className="font-display text-2xl text-foreground">
             {booking.review ? "Your review" : "Leave a review"}
           </h2>
           {booking.review ? (
@@ -148,7 +148,7 @@ export default async function BookingDetailPage({
                 </span>
                 <textarea name="body" rows={3} className="input" />
               </label>
-              <button className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+              <button className="btn-primary">
                 Submit review
               </button>
             </form>
