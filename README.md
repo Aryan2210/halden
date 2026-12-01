@@ -14,6 +14,16 @@ Halden is a two-sided marketplace that connects families with caregivers for chi
 
 Open the [live demo](https://halden-iota-rust.vercel.app). The home page and the sign-in page each have **Explore as a family** and **Explore as a caregiver** buttons. They sign you into a shared demo account that already has postings, applicants, bookings, messages, and saved caregivers, so you don't need to sign up. You can also create your own account. Clerk shows a small "Development mode" badge on its sign-in screen because the demo runs on Clerk's free development instance.
 
+## Screenshots
+
+| Caregiver directory | Caregiver trust profile |
+|---|---|
+| ![Caregiver directory with search and filters](./docs/screenshots/caregivers.png) | ![Caregiver profile with the trust and safety panel](./docs/screenshots/caregiver-profile.png) |
+| **Job board** | **Family dashboard** |
+| ![Job board of open family postings](./docs/screenshots/job-board.png) | ![Family dashboard with care needs, bookings and saved caregivers](./docs/screenshots/family-dashboard.png) |
+| **Reviewing applicants** | **Caregiver dashboard** |
+| ![A family's posting with applicants and their verification tiers](./docs/screenshots/applicants.png) | ![Caregiver dashboard with booking requests, applications and matching jobs](./docs/screenshots/caregiver-dashboard.png) |
+
 ## Why
 
 A family hiring a caregiver is trusting a stranger with the most vulnerable person in their life. Most platforms reduce that trust to a single "verified" checkmark. Halden spells out what each check covers, keeps monitoring after the first booking, and keeps reporting a concern one click away on every page.
